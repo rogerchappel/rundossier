@@ -18,7 +18,10 @@ export async function collectFiles(root: string): Promise<FileEvidence[]> {
   const evidence: FileEvidence[] = [];
   for (const relative of all) {
     const full = path.join(root, relative);
-    const stat = await fs.stat(full);
+    const stat = await fs.lstat(full);
+    // A matched path may have been replaced by a symlink after walking. Never
+    // follow it when collecting evidence, even if the target is a regular file.
+    if (!stat.isFile()) continue;
     evidence.push({
       path: relative,
       kind: artifactSet.has(relative) ? "artifact" : "file",
