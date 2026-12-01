@@ -37,3 +37,26 @@ test("collect and run mutations preserve each other's completed evidence", async
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("failed commands are recorded atomically alongside concurrent collection", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "rundossier-failed-concurrent-"));
+  try {
+    await initProject(root);
+    await writeFile(path.join(root, "package.json"), "{}\n");
+    const [failed] = await Promise.all([
+      runCommand(root, [process.execPath, "-e", "process.stdout.write('partial output\\n'); process.stderr.write('failure detail\\n'); process.exit(7)", "failure"]),
+      collectFiles(root)
+    ]);
+    assert.equal(failed!.exitCode, 7);
+    const state = JSON.parse(await readFile(path.join(root, ".rundossier/state.json"), "utf8"));
+    assert.equal(state.commands.length, 1);
+    assert.equal(state.commands[0].exitCode, 7);
+    assert.match(state.commands[0].stdout, /partial output/);
+    assert.match(state.commands[0].stderr, /failure detail/);
+    assert.ok(state.files.some((entry: { path: string }) => entry.path === "package.json"));
+    assert.equal(state.schemaVersion, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
