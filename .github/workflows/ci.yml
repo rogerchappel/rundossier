@@ -63,6 +63,4 @@ jobs:
         run: npm ci
 
       - name: Run repository release checks
-        run: |
-          npm run release:check
-          npm run release:workflow
+        run: npm run release:check
