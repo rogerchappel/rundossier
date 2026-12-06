@@ -86,8 +86,17 @@ async function acquireStateLock(root: string): Promise<() => Promise<void>> {
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
       const stat = await fs.stat(lockFile).catch(() => undefined);
       if (stat && Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
-        await fs.rm(lockFile, { force: true });
-        continue;
+        const owner = Number((await fs.readFile(lockFile, "utf8").catch(() => "")).trim());
+        let ownerIsAlive = Number.isSafeInteger(owner) && owner > 0;
+        if (ownerIsAlive) {
+          try { process.kill(owner, 0); } catch (ownerError) {
+            ownerIsAlive = (ownerError as NodeJS.ErrnoException).code === "EPERM";
+          }
+        }
+        if (!ownerIsAlive) {
+          await fs.rm(lockFile, { force: true });
+          continue;
+        }
       }
       if (Date.now() >= deadline) throw new Error(`Timed out waiting for state lock: ${lockFile}`);
       await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));

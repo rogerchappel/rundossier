@@ -5,6 +5,21 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { collectFiles, initProject, runCommand } from "../src/index.js";
 
+test("a stale lock owned by a live process is not removed", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "rundossier-live-lock-"));
+  try {
+    await initProject(root);
+    const lockPath = path.join(root, ".rundossier/state.json.lock");
+    await writeFile(lockPath, `${process.pid}\n`);
+    const old = new Date(Date.now() - 60_000);
+    await import("node:fs/promises").then(({ utimes }) => utimes(lockPath, old, old));
+    await assert.rejects(import("../src/fs.js").then(({ updateState }) => updateState(root, () => undefined)), /Timed out waiting for state lock/);
+    assert.equal((await readFile(lockPath, "utf8")).trim(), String(process.pid));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("overlapping successful runs preserve both command records", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "rundossier-concurrent-runs-"));
   try {
