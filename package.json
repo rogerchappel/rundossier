@@ -44,7 +44,7 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
+    "@types/node": "^20.17.0",
     "typescript": "^5.7.2"
   },
   "repository": {
