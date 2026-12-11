@@ -12,6 +12,12 @@ test("rejects output directories outside the project root", () => {
   }
 });
 
+test("rejects output directories that normalize to the project root", () => {
+  for (const outputDir of [".", "./"]) {
+    assert.throws(() => validateConfig({ ...DEFAULT_CONFIG, outputDir }), /config\.outputDir must not resolve to the project root/);
+  }
+});
+
 test("accepts contained output directories", () => {
   for (const outputDir of [".rundossier/out", "reports", "nested/../reports", "..cache/reports"]) {
     assert.doesNotThrow(() => validateConfig({ ...DEFAULT_CONFIG, outputDir }));
