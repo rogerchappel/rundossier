@@ -25,7 +25,10 @@ export function validateConfig(config: unknown): asserts config is RunDossierCon
   if (path.posix.isAbsolute(outputDir) || path.win32.isAbsolute(config.outputDir)) {
     throw new Error("config.outputDir must stay within the project root");
   }
-  const normalizedOutputDir = path.posix.normalize(outputDir);
+  const normalizedOutputDir = path.posix.normalize(outputDir.endsWith("/") ? outputDir.slice(0, -1) : outputDir);
+  if (normalizedOutputDir === ".") {
+    throw new Error("config.outputDir must not resolve to the project root");
+  }
   if (normalizedOutputDir === ".." || normalizedOutputDir.startsWith("../")) {
     throw new Error("config.outputDir must stay within the project root");
   }
