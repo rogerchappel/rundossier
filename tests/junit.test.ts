@@ -23,3 +23,14 @@ test("rejects malformed, empty, and entity-bearing XML safely", () => {
     assert.throws(() => parseJUnit(input), /Invalid JUnit XML/);
   }
 });
+
+
+test("rejects unclosed and mismatched element tags", () => {
+  for (const input of [
+    '<testsuite tests="1">',
+    '<testsuites><testsuite tests="1"></testsuites>',
+    '<testsuites><testsuite tests="1"/></testsuite>',
+  ]) {
+    assert.throws(() => parseJUnit(input), /Invalid JUnit XML/);
+  }
+});
