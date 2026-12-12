@@ -9,11 +9,33 @@ export interface JUnitSummary {
   durationSeconds: number;
 }
 
+/** Reject malformed tag structure before extracting JUnit attributes. */
+function validateXmlStructure(xml: string): void {
+  const tokens = xml.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>|[^<]+|</g) ?? [];
+  const stack: string[] = [];
+  let consumed = "";
+  for (const token of tokens) {
+    consumed += token;
+    if (token.startsWith("<!--") || token.startsWith("<?") || !token.startsWith("<")) continue;
+    if (token === "<" || token.startsWith("<!")) throw new Error("Invalid JUnit XML: malformed markup");
+    const closing = /^<\/([\w.-]+)\s*>$/.exec(token);
+    if (closing) {
+      if (stack.pop() !== closing[1]) throw new Error("Invalid JUnit XML: mismatched closing tag");
+      continue;
+    }
+    const opening = /^<([\w.-]+)(?:\s+[^<>]*?)?\s*(\/?)>$/.exec(token);
+    if (!opening) throw new Error("Invalid JUnit XML: malformed tag");
+    if (!opening[2]) stack.push(opening[1]!);
+  }
+  if (consumed !== xml || stack.length) throw new Error("Invalid JUnit XML: unclosed or malformed tag");
+}
+
 /** Parse the aggregate counts from a JUnit XML report without resolving external entities. */
 export function parseJUnit(xml: string): JUnitSummary {
   if (typeof xml !== "string" || !xml.trim() || /<!DOCTYPE|<!ENTITY/i.test(xml)) {
     throw new Error("Invalid JUnit XML: empty input or declarations are not supported");
   }
+  validateXmlStructure(xml);
   const elements = [...xml.matchAll(/<(testsuite|testsuites)\b([^>]*)>/gi)];
   if (!elements.length) throw new Error("Invalid JUnit XML: no testsuite element found");
   const attrs = (source: string): Record<string, string> => {
