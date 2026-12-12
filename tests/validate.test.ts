@@ -7,7 +7,7 @@ test("accepts the default config", () => {
 });
 
 test("rejects output directories outside the project root", () => {
-  for (const outputDir of ["../outside", "nested/../../outside", "/tmp/outside", "C:\\outside", "\\\\server\\share"]) {
+  for (const outputDir of ["../outside", "nested/../../outside", "/tmp/outside", "C:\\outside", "\\\\server\\share", "C:/outside", "nested/..\\..\\outside"]) {
     assert.throws(() => validateConfig({ ...DEFAULT_CONFIG, outputDir }), /config\.outputDir must stay within the project root/);
   }
 });
