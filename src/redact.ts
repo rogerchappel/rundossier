@@ -13,13 +13,20 @@ export function redactStrings<T>(input: T, rules: RedactionRule[]): T {
   if (typeof input === "string") return redactText(input, rules) as T;
   if (Array.isArray(input)) return input.map((value) => redactStrings(value, rules)) as T;
   if (input && typeof input === "object") {
-    const result: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(input)) {
-      const redactedKey = redactText(key, rules);
-      const safeKey = redactedKey.length > 0 && !Object.hasOwn(result, redactedKey)
-        ? redactedKey
-        : key;
-      result[safeKey] = redactStrings(value, rules);
+    const result = Object.create(Object.getPrototypeOf(input)) as Record<PropertyKey, unknown>;
+    for (const key of Reflect.ownKeys(input)) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor) continue;
+      if ("value" in descriptor) descriptor.value = redactStrings(descriptor.value, rules);
+      if (typeof key === "string") {
+        const redactedKey = redactText(key, rules);
+        const safeKey = redactedKey.length > 0 && !Object.hasOwn(result, redactedKey)
+          ? redactedKey
+          : key;
+        Object.defineProperty(result, safeKey, descriptor);
+      } else {
+        Object.defineProperty(result, key, descriptor);
+      }
     }
     return result as T;
   }
