@@ -1,17 +1,32 @@
 # rundossier Tasks
 
-## MVP delivery
-- [x] Scaffold Node/TypeScript CLI package.
-- [x] Implement `rundossier init` for `.rundossier/config.json`.
-- [x] Implement `rundossier run -- <cmd>` with stdout/stderr snippets, duration, exit code, cwd, allowlisted env, and git summary.
-- [x] Implement `rundossier collect` with file/artifact glob hashing.
-- [x] Implement `rundossier report` with Markdown, JSON, and self-contained HTML output.
-- [x] Add default redaction for tokens, bearer headers, assignments, and private keys.
-- [x] Add fixture-backed tests and CLI smoke coverage.
-- [x] Document safety, examples, and contribution flow.
+This is a current-main backlog, not a record of every historical proposal. The
+items below were checked against the implementation and CI at the current main
+revision; completed capabilities belong in the README and release-readiness
+checklist rather than remaining open here.
 
-## Follow-up candidates
-- [ ] Add JUnit and GitHub Actions summary importers.
-- [ ] Add SARIF-style machine-readable validation metadata.
-- [ ] Add optional zip packaging for dossier bundles.
-- [ ] Add richer HTML rendering beyond escaped Markdown.
+## Completed capabilities
+
+- [x] Node/TypeScript CLI, project initialization, command capture, collection,
+  redaction, and Markdown/JSON/self-contained HTML reports.
+- [x] JUnit XML import (`rundossier import-junit`) with parser and CLI tests.
+- [x] GitHub Actions job-summary import (`rundossier import-github-summary`)
+  with count validation and fixture-backed tests.
+- [x] Status summary with failed-command exit status.
+- [x] CI workflow validation, smoke tests, package smoke checks, and release
+  workflow validation via `npm run release:check`.
+
+## Remaining candidates (not committed plans)
+
+- [ ] Define a concrete consumer and schema before adding SARIF validation
+  metadata; no SARIF contract is currently part of the CLI or package API.
+- [ ] Add zip packaging only if a supported handoff workflow requires an
+  archive; current reports are emitted as ordinary files and package smoke
+  validates the npm tarball, not dossier archives.
+- [ ] Consider richer HTML rendering only with a defined accessibility and
+  interaction requirement; current HTML intentionally presents escaped
+  Markdown in a self-contained page.
+
+These candidates are intentionally unverified product proposals, not release
+blockers. Recheck this list against `src/`, README usage, and CI before treating
+any item as actionable.
