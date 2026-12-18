@@ -5,7 +5,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)));
+const binTargets = (bin) =>
+  Object.values(typeof bin === "string" ? { [packageJson.name]: bin } : bin ?? {}).map(
+    (target) => target.replace(/^\.\//, ""),
+  );
+const assertBinTargetsExist = (bin, exists) => {
+  for (const target of binTargets(bin)) {
+    assert.ok(exists(target), `declared package bin target is missing from built artifact: ${target}`);
+  }
+};
 const cliPath = packageJson.bin.rundossier.replace(/^\.\//, "");
+
+assertBinTargetsExist(packageJson.bin, (target) => target === cliPath);
+assert.throws(
+  () => assertBinTargetsExist({ missing: "dist/missing.js" }, () => false),
+  /declared package bin target is missing from built artifact: dist\/missing\.js/,
+);
 
 const help = execFileSync(process.execPath, [cliPath, "--help"], {
   encoding: "utf8",
@@ -21,6 +36,7 @@ try {
     }),
   );
   const files = pack[0].files.map(({ path }) => path);
+  assertBinTargetsExist(packageJson.bin, (target) => files.includes(target));
 
   for (const required of [
     cliPath,
